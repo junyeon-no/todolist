@@ -38,6 +38,20 @@ describe("app routes", () => {
     expect(response.body).toEqual({ status: "ok" });
   });
 
+  it("Swagger UI 문서를 반환한다", async () => {
+    const response = await request(app).get("/api-docs");
+
+    expect(response.status).toBe(301);
+    expect(response.headers.location).toBe("/api-docs/");
+  });
+
+  it("Swagger UI HTML을 반환한다", async () => {
+    const response = await request(app).get("/api-docs/");
+
+    expect(response.status).toBe(200);
+    expect(response.text).toContain("Swagger UI");
+  });
+
   it("회원가입 성공 응답을 반환한다", async () => {
     authService.signup.mockResolvedValue({
       message: "회원가입이 완료되었습니다.",

@@ -11,6 +11,8 @@ build/
 
 # Test artifacts
 coverage/
+.playwright-mcp/
+*.png
 
 # Logs
 *.log
