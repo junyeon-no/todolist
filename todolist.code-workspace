@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "todolist",
+			"path": "."
+		},
+		{
+			"name": ".codex",
+			"path": "../../../../../Downloads/.codex"
+		}
+	],
+	"settings": {}
+}

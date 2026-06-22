@@ -1,0 +1,548 @@
+openapi: 3.0.0
+info:
+  title: TodoList 앱 API
+  version: 1.0.0
+  description: |
+    TodoList 앱의 MVP REST API 명세입니다.
+    이 API는 회원가입, 로그인, JWT 기반 인증, 본인 할 일 목록 조회, 할 일 추가,
+    완료 상태 변경, 할 일 삭제 기능을 제공합니다.
+servers:
+  - url: http://localhost:3000/api
+    description: 로컬 개발 서버
+  - url: https://todolist-api.vercel.app/api
+    description: 운영 서버 예시
+tags:
+  - name: Auth
+    description: 회원가입 및 로그인 API
+  - name: Todos
+    description: 할 일 관리 API
+paths:
+  /auth/signup:
+    post:
+      tags:
+        - Auth
+      summary: 회원가입
+      description: 이메일과 비밀번호로 새 사용자를 생성합니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+            examples:
+              default:
+                summary: 회원가입 요청 예시
+                value:
+                  email: user@example.com
+                  password: Password123!
+      responses:
+        '201':
+          description: 회원가입 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccessResponse'
+              examples:
+                success:
+                  summary: 회원가입 성공 응답
+                  value:
+                    message: 회원가입이 완료되었습니다.
+                    accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example
+                    user:
+                      id: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+                      email: user@example.com
+                      createdAt: '2026-06-22T14:30:00Z'
+                      updatedAt: '2026-06-22T14:30:00Z'
+        '400':
+          description: 잘못된 요청 데이터
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidInput:
+                  summary: 입력값 오류
+                  value:
+                    code: VALIDATION_ERROR
+                    message: 이메일 형식 또는 비밀번호 형식이 올바르지 않습니다.
+        '409':
+          description: 이미 사용 중인 이메일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                duplicatedEmail:
+                  summary: 중복 이메일
+                  value:
+                    code: EMAIL_ALREADY_EXISTS
+                    message: 이미 가입된 이메일입니다.
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: 로그인
+      description: 이메일과 비밀번호를 검증하고 JWT 액세스 토큰을 발급합니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              default:
+                summary: 로그인 요청 예시
+                value:
+                  email: user@example.com
+                  password: Password123!
+      responses:
+        '200':
+          description: 로그인 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccessResponse'
+              examples:
+                success:
+                  summary: 로그인 성공 응답
+                  value:
+                    message: 로그인이 완료되었습니다.
+                    accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example
+                    user:
+                      id: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+                      email: user@example.com
+                      createdAt: '2026-06-22T14:30:00Z'
+                      updatedAt: '2026-06-22T14:30:00Z'
+        '400':
+          description: 잘못된 요청 데이터
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidInput:
+                  summary: 입력값 오류
+                  value:
+                    code: VALIDATION_ERROR
+                    message: 이메일과 비밀번호를 모두 입력해야 합니다.
+        '401':
+          description: 인증 실패
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidCredential:
+                  summary: 로그인 실패
+                  value:
+                    code: INVALID_CREDENTIALS
+                    message: 이메일 또는 비밀번호가 올바르지 않습니다.
+  /todos:
+    get:
+      tags:
+        - Todos
+      summary: 내 할 일 목록 조회
+      description: 로그인한 사용자의 전체 할 일 목록을 조회합니다.
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoListResponse'
+              examples:
+                success:
+                  summary: 목록 조회 성공 응답
+                  value:
+                    items:
+                      - id: 30f4d1b4-efb2-4d1f-8d8a-741f12e74500
+                        userId: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+                        title: Swagger 명세 작성하기
+                        isCompleted: false
+                        createdAt: '2026-06-22T14:40:00Z'
+                        updatedAt: '2026-06-22T14:40:00Z'
+                      - id: 18f72844-630c-41fb-a673-1954f53ff112
+                        userId: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+                        title: ERD 검토하기
+                        isCompleted: true
+                        createdAt: '2026-06-22T14:20:00Z'
+                        updatedAt: '2026-06-22T14:50:00Z'
+                    totalCount: 2
+        '401':
+          description: 인증 필요 또는 토큰 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: 인증 실패
+                  value:
+                    code: UNAUTHORIZED
+                    message: 유효한 인증 토큰이 필요합니다.
+    post:
+      tags:
+        - Todos
+      summary: 할 일 추가
+      description: 로그인한 사용자의 새 할 일을 생성합니다.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTodoRequest'
+            examples:
+              default:
+                summary: 할 일 생성 요청 예시
+                value:
+                  title: API 응답 예시 작성하기
+      responses:
+        '201':
+          description: 생성 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoResponse'
+              examples:
+                success:
+                  summary: 생성 성공 응답
+                  value:
+                    item:
+                      id: 30f4d1b4-efb2-4d1f-8d8a-741f12e74500
+                      userId: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+                      title: API 응답 예시 작성하기
+                      isCompleted: false
+                      createdAt: '2026-06-22T14:40:00Z'
+                      updatedAt: '2026-06-22T14:40:00Z'
+        '400':
+          description: 잘못된 요청 데이터
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                emptyTitle:
+                  summary: 빈 제목 오류
+                  value:
+                    code: VALIDATION_ERROR
+                    message: title은 공백일 수 없습니다.
+        '401':
+          description: 인증 필요 또는 토큰 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: 인증 실패
+                  value:
+                    code: UNAUTHORIZED
+                    message: 유효한 인증 토큰이 필요합니다.
+  /todos/{todoId}:
+    patch:
+      tags:
+        - Todos
+      summary: 할 일 완료 상태 변경
+      description: 로그인한 사용자의 특정 할 일 완료 여부를 변경합니다.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TodoIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTodoCompletionRequest'
+            examples:
+              complete:
+                summary: 완료 처리 요청
+                value:
+                  isCompleted: true
+              incomplete:
+                summary: 미완료 처리 요청
+                value:
+                  isCompleted: false
+      responses:
+        '200':
+          description: 상태 변경 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoResponse'
+              examples:
+                success:
+                  summary: 상태 변경 성공 응답
+                  value:
+                    item:
+                      id: 30f4d1b4-efb2-4d1f-8d8a-741f12e74500
+                      userId: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+                      title: API 응답 예시 작성하기
+                      isCompleted: true
+                      createdAt: '2026-06-22T14:40:00Z'
+                      updatedAt: '2026-06-22T14:45:00Z'
+        '400':
+          description: 잘못된 요청 데이터
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidRequest:
+                  summary: 요청 형식 오류
+                  value:
+                    code: VALIDATION_ERROR
+                    message: isCompleted는 boolean 값이어야 합니다.
+        '401':
+          description: 인증 필요 또는 토큰 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: 인증 실패
+                  value:
+                    code: UNAUTHORIZED
+                    message: 유효한 인증 토큰이 필요합니다.
+        '404':
+          description: 할 일을 찾을 수 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: 조회 실패
+                  value:
+                    code: TODO_NOT_FOUND
+                    message: 해당 할 일을 찾을 수 없습니다.
+    delete:
+      tags:
+        - Todos
+      summary: 할 일 삭제
+      description: 로그인한 사용자의 특정 할 일을 삭제합니다.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TodoIdPath'
+      responses:
+        '204':
+          description: 삭제 성공
+        '401':
+          description: 인증 필요 또는 토큰 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: 인증 실패
+                  value:
+                    code: UNAUTHORIZED
+                    message: 유효한 인증 토큰이 필요합니다.
+        '404':
+          description: 할 일을 찾을 수 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: 삭제 실패
+                  value:
+                    code: TODO_NOT_FOUND
+                    message: 해당 할 일을 찾을 수 없습니다.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TodoIdPath:
+      name: todoId
+      in: path
+      required: true
+      description: 할 일 식별자
+      schema:
+        type: string
+        format: uuid
+      example: 30f4d1b4-efb2-4d1f-8d8a-741f12e74500
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - email
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 사용자 ID
+          example: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+        email:
+          type: string
+          format: email
+          description: 사용자 이메일
+          example: user@example.com
+        createdAt:
+          type: string
+          format: date-time
+          description: 사용자 생성 시각
+          example: '2026-06-22T14:30:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: 사용자 수정 시각
+          example: '2026-06-22T14:30:00Z'
+    Todo:
+      type: object
+      required:
+        - id
+        - userId
+        - title
+        - isCompleted
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 할 일 ID
+          example: 30f4d1b4-efb2-4d1f-8d8a-741f12e74500
+        userId:
+          type: string
+          format: uuid
+          description: 소유 사용자 ID
+          example: 8f1e7c8c-1a4b-4d4f-97f9-9f4f6f2d7b10
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 할 일 제목
+          example: Swagger 명세 작성하기
+        isCompleted:
+          type: boolean
+          description: 완료 여부
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+          description: 생성 시각
+          example: '2026-06-22T14:40:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: 수정 시각
+          example: '2026-06-22T14:40:00Z'
+    SignUpRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: 가입할 이메일
+          example: user@example.com
+        password:
+          type: string
+          minLength: 8
+          description: 가입할 비밀번호
+          example: Password123!
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: 로그인 이메일
+          example: user@example.com
+        password:
+          type: string
+          minLength: 8
+          description: 로그인 비밀번호
+          example: Password123!
+    CreateTodoRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 생성할 할 일 제목
+          example: API 응답 예시 작성하기
+    UpdateTodoCompletionRequest:
+      type: object
+      required:
+        - isCompleted
+      properties:
+        isCompleted:
+          type: boolean
+          description: 변경할 완료 여부
+          example: true
+    AuthSuccessResponse:
+      type: object
+      required:
+        - message
+        - accessToken
+        - user
+      properties:
+        message:
+          type: string
+          example: 로그인이 완료되었습니다.
+        accessToken:
+          type: string
+          description: JWT 액세스 토큰
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example
+        user:
+          $ref: '#/components/schemas/User'
+    TodoResponse:
+      type: object
+      required:
+        - item
+      properties:
+        item:
+          $ref: '#/components/schemas/Todo'
+    TodoListResponse:
+      type: object
+      required:
+        - items
+        - totalCount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Todo'
+        totalCount:
+          type: integer
+          minimum: 0
+          example: 2
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: 애플리케이션 에러 코드
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          description: 사용자에게 전달할 에러 메시지
+          example: 요청 데이터를 다시 확인해주세요.
